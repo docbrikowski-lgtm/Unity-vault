@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unity Vault</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0e0f11;
+      --surface: #15171a;
+      --surface-hover: #191c20;
+      --border: #262a30;
+      --text: #eceff4;
+      --muted: #8b929e;
+      --accent: #ff5a36;
+      --accent-hover: #ff6e4f;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* Strict SVG containment so icons never blow up or overflow */
+    .icon-box {
+      position: relative;
+      width: 7rem;
+      height: 7rem;
+      min-width: 7rem;
+      min-height: 7rem;
+      flex-shrink: 0;
+      overflow: hidden;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #0a0b0d;
+    }
+
+    @media (min-width: 640px) {
+      .icon-box {
+        width: 8.5rem;
+        height: 8.5rem;
+        min-width: 8.5rem;
+        min-height: 8.5rem;
+      }
+    }
+
+    .icon-box svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      max-height: 100%;
+    }
+
+    .archive-row {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      transition: background-color 120ms ease, border-color 120ms ease;
+    }
+
+    .archive-row:hover {
+      background-color: var(--surface-hover);
+      border-color: #353b45;
+    }
+
+    .nav-tab {
+      position: relative;
+      color: var(--muted);
+      border-bottom: 2px solid transparent;
+      transition: color 120ms ease, border-color 120ms ease;
+    }
+
+    .nav-tab:hover {
+      color: var(--text);
+    }
+
+    .nav-tab[aria-selected="true"] {
+      color: var(--text);
+      border-bottom-color: var(--accent);
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      color: #0e0f11;
+      border: 1px solid var(--accent);
+      border-radius: 4px;
+      transition: background-color 120ms ease, border-color 120ms ease;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background-color: #1c1f24;
+      color: var(--text);
+      border: 1px solid #30353d;
+      border-radius: 4px;
+      transition: background-color 120ms ease, border-color 120ms ease;
+    }
+
+    .btn-secondary:hover {
+      background-color: #23272e;
+      border-color: #424954;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 11px;
+      line-height: 1;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      padding: 4px 7px;
+      border-radius: 4px;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .tag-platform {
+      background-color: #1c1f24;
+      border-color: #30353d;
+      color: #d1d5db;
+    }
+
+    .tag-works {
+      background-color: rgba(34, 197, 94, 0.1);
+      border-color: rgba(34, 197, 94, 0.35);
+      color: #4ade80;
+    }
+
+    .tag-warn {
+      background-color: rgba(245, 158, 11, 0.1);
+      border-color: rgba(245, 158, 11, 0.35);
+      color: #fbbf24;
+    }
+
+    .tag-untested {
+      background-color: rgba(148, 163, 184, 0.1);
+      border-color: rgba(148, 163, 184, 0.3);
+      color: #94a3b8;
+    }
+
+    .tab-panel {
+      display: block;
+    }
+
+    .tab-panel.hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Bar -->
+  <header class="sticky top-0 z-40 bg-[#0e0f11]/95 backdrop-blur border-b border-[#262a30]">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+      <!-- Wordmark -->
+      <button type="button" onclick="switchTab('home')" class="flex items-center gap-2 text-left shrink-0 group">
+        <span class="w-2.5 h-2.5 rounded-[2px] bg-[#ff5a36] inline-block"></span>
+        <span class="font-mono text-sm font-bold tracking-tight text-[#eceff4] group-hover:text-white">
+          Unity Vault
+        </span>
+      </button>
+
+      <!-- Tabs -->
+      <nav role="tablist" aria-label="Archive categories" class="flex items-center gap-4 sm:gap-6 h-full">
+        <button id="tab-home" role="tab" type="button" aria-selected="true" onclick="switchTab('home')"
+          class="nav-tab h-full px-1 text-xs sm:text-sm font-medium flex items-center">
+          Home
+        </button>
+        <button id="tab-vr" role="tab" type="button" aria-selected="false" onclick="switchTab('vr')"
+          class="nav-tab h-full px-1 text-xs sm:text-sm font-medium flex items-center">
+          VR Games
+        </button>
+        <button id="tab-pc" role="tab" type="button" aria-selected="false" onclick="switchTab('pc')"
+          class="nav-tab h-full px-1 text-xs sm:text-sm font-medium flex items-center">
+          PC Games
+        </button>
+      </nav>
+
+      <!-- YouTube Button -->
+      <a href="https://www.youtube.com/@5BITDAGOD" target="_blank" rel="noopener noreferrer"
+        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-[#1c1f24] hover:bg-[#252930] border border-[#30353d] text-xs font-mono font-medium text-[#eceff4] shrink-0 transition">
+        <svg width="14" height="14" class="w-3.5 h-3.5 fill-[#ff4e45]" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z" />
+        </svg>
+        <span class="hidden sm:inline">YouTube</span>
+        <span class="text-[#8b929e]">(@5BITDAGOD)</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
+
+    <!-- Honest Creator Header -->
+    <section class="border-b border-[#262a30] pb-6 space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[#eceff4]">
+          Archived Unity Game Projects
+        </h1>
+        <span class="font-mono text-xs text-[#8b929e]">
+          3 entries &middot; Google Drive mirrors
+        </span>
+      </div>
+      <p class="text-sm text-[#8b929e] max-w-2xl leading-relaxed">
+        Unity project files for games I've archived and tested. Grab the Google Drive folder, open it in Unity Hub, and mess around.
+      </p>
+    </section>
+
+    <!-- ==================== HOME TAB ==================== -->
+    <section id="panel-home" role="tabpanel" aria-labelledby="tab-home" class="tab-panel space-y-4">
+      <div class="flex items-center justify-between text-xs font-mono text-[#8b929e] px-1">
+        <span>INDEX / ALL PROJECTS</span>
+        <span>SORT: DEFAULT</span>
+      </div>
+
+      <div class="space-y-3">
+        <!-- Project 1: Kord -->
+        <article class="archive-row p-4 sm:p-5 flex flex-col sm:flex-row gap-4 sm:gap-5 items-start">
+          <div class="icon-box">
+            <svg width="136" height="136" viewBox="0 0 320 320" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Kord icon">
+              <defs>
+                <linearGradient id="kordSkyH" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#e9e7b2" />
+                  <stop offset="100%" stop-color="#cbd390" />
+                </linearGradient>
+                <linearGradient id="kordGrassH" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#5d832b" />
+                  <stop offset="100%" stop-color="#3c5819" />
+                </linearGradient>
+              </defs>
+              <rect width="320" height="158" fill="url(#kordSkyH)" />
+              <rect y="152" width="320" height="168" fill="url(#kordGrassH)" />
+              <path d="M0 156 L18 124 L36 156 L58 130 L82 156 L244 156 L266 128 L292 156 L320 134 L320 162 L0 162 Z" fill="#325016" />
+              <polygon points="104,268 152,268 138,320 92,320" fill="#180d05" />
+              <polygon points="94,0 226,0 278,66 312,158 294,252 214,310 112,306 34,218 18,128 54,48" fill="#120904" />
+              <polygon points="94,0 160,0 134,92 54,48" fill="#261308" fill-opacity="0.72" />
+              <polygon points="226,0 278,66 220,104 160,0" fill="#1c0d06" fill-opacity="0.65" />
+              <polygon points="56,64 118,52 134,92 114,124 62,116 52,88" fill="#b7bf69" stroke="#5b2112" stroke-width="4" />
+              <polygon points="98,106 124,102 126,120 96,122" fill="#9e3318" />
+              <circle cx="92" cy="90" r="24" fill="#060404" />
+              <polygon points="196,48 256,42 272,82 254,110 202,106 190,76" fill="#c2c772" stroke="#5b2112" stroke-width="4" />
+              <polygon points="234,82 264,74 268,98 232,104" fill="#a83619" />
+              <circle cx="230" cy="78" r="23" fill="#060404" />
+              <polygon points="78,214 128,184 206,184 264,216 260,264 212,294 122,292 80,260" fill="#1a0705" stroke="#8a2410" stroke-width="5" />
+              <rect x="96" y="196" width="22" height="28" fill="#a4b154" />
+              <rect x="122" y="192" width="26" height="38" fill="#b4be5e" />
+              <rect x="152" y="192" width="24" height="32" fill="#9aa84c" />
+              <rect x="180" y="194" width="24" height="34" fill="#b4be5e" />
+              <rect x="208" y="198" width="24" height="26" fill="#8b3b1b" />
+              <rect x="234" y="206" width="18" height="20" fill="#9e3318" />
+              <rect x="102" y="256" width="20" height="26" fill="#8c9c43" />
+              <rect x="126" y="260" width="24" height="26" fill="#aeb85a" />
+              <rect x="154" y="258" width="24" height="28" fill="#96a549" />
+              <rect x="182" y="256" width="26" height="26" fill="#a8b452" />
+              <rect x="212" y="250" width="24" height="24" fill="#7c471b" />
+            </svg>
+          </div>
+          <div class="flex-1 min-w-0 space-y-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-lg font-bold text-[#eceff4] tracking-tight">Kord</h2>
+              <span class="tag tag-platform">VR GAME</span>
+              <span class="tag tag-works">FULLY WORKS</span>
+              <span class="tag tag-warn">MAYBE HAS COMPILATION ERRORS</span>
+            </div>
+            <p class="text-sm text-[#8b929e] leading-relaxed">
+              Retro low-poly VR horror Unity project archive. Includes the full folder structure, scenes, and assets. Opens and runs, though depending on your Unity version you may hit minor script/package compilation errors.
+            </p>
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <a href="https://drive.google.com/drive/folders/1eLL7GWUGfP9XxODuixsBGZY3-4rvH0MN?usp=drive_link" target="_blank" rel="noopener noreferrer"
+                onclick="notifyDriveDownload('Kord')"
+                class="btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold">
+                <span>Download Project</span>
+                <span aria-hidden="true">↓</span>
+              </a>
+              <a href="https://pan-0.itch.io/kord" target="_blank" rel="noopener noreferrer"
+                class="btn-secondary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium">
+                <span>itch.io</span>
+                <span class="text-[#8b929e]" aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </div>
+        </article>
+
+        <!-- Project 2: Animal Company -->
+        <article class="archive-row p-4 sm:p-5 flex flex-col sm:flex-row gap-4 sm:gap-5 items-start">
+          <div class="icon-box">
+            <svg width="136" height="136" viewBox="0 0 320 320" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Animal Company icon">
+              <rect width="320" height="320" fill="#121412" />
+              <!-- Wooden industrial crate -->
+              <rect x="34" y="42" width="252" height="236" rx="10" fill="#2c2117" stroke="#5a422e" stroke-width="8" />
+              <line x1="34" y1="108" x2="286" y2="108" stroke="#473322" stroke-width="6" />
+              <line x1="34" y1="212" x2="286" y2="212" stroke="#473322" stroke-width="6" />
+              <!-- Diagonal crate braces -->
+              <line x1="42" y1="50" x2="278" y2="270" stroke="#3c2b1c" stroke-width="6" />
+              <line x1="278" y1="50" x2="42" y2="270" stroke="#3c2b1c" stroke-width="6" />
+              <!-- Inner horror mascot silhouette -->
+              <rect x="86" y="88" width="148" height="144" rx="18" fill="#121714" stroke="#4ade80" stroke-width="5" />
+              <circle cx="132" cy="144" r="20" fill="#eceff4" />
+              <circle cx="132" cy="144" r="9" fill="#0e0f11" />
+              <circle cx="188" cy="144" r="20" fill="#eceff4" />
+              <circle cx="188" cy="144" r="9" fill="#0e0f11" />
+              <rect x="122" y="184" width="76" height="18" rx="4" fill="#0e0f11" stroke="#4ade80" stroke-width="3" />
+              <line x1="141" y1="184" x2="141" y2="202" stroke="#4ade80" stroke-width="2" />
+              <line x1="160" y1="184" x2="160" y2="202" stroke="#4ade80" stroke-width="2" />
+              <line x1="179" y1="184" x2="179" y2="202" stroke="#4ade80" stroke-width="2" />
+              <!-- Corner bolts -->
+              <circle cx="54" cy="62" r="5" fill="#7c5e42" />
+              <circle cx="266" cy="62" r="5" fill="#7c5e42" />
+              <circle cx="54" cy="258" r="5" fill="#7c5e42" />
+              <circle cx="266" cy="258" r="5" fill="#7c5e42" />
+            </svg>
+          </div>
+          <div class="flex-1 min-w-0 space-y-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-lg font-bold text-[#eceff4] tracking-tight">Animal Company</h2>
+              <span class="tag tag-platform">VR GAME</span>
+              <span class="tag tag-untested">UNTESTED</span>
+            </div>
+            <p class="text-sm text-[#8b929e] leading-relaxed">
+              Animal Company VR Unity project archive. Found and mirrored on Google Drive, not yet tested in the Unity Editor—expect to check XR packages and project version on import.
+            </p>
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <a href="https://drive.google.com/drive/folders/1dH6MZJnF9aP7pxVox-TUa0xZcCozwgNA" target="_blank" rel="noopener noreferrer"
+                onclick="notifyDriveDownload('Animal Company')"
+                class="btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold">
+                <span>Download Project</span>
+                <span aria-hidden="true">↓</span>
+              </a>
+              <a href="https://www.meta.com/experiences/animal-company/7190422614401072/" target="_blank" rel="noopener noreferrer"
+                class="btn-secondary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium">
+                <span>Meta Store</span>
+                <span class="text-[#8b929e]" aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </div>
+        </article>
+
+        <!-- Project 3: Powered by Source -->
+        <article class="archive-row p-4 sm:p-5 flex flex-col sm:flex-row gap-4 sm:gap-5 items-start">
+          <div class="icon-box">
+            <svg width="136" height="136" viewBox="0 0 320 320" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Powered by Source icon">
+              <rect width="320" height="320" fill="#17120c" />
+              <!-- Subtle industrial diagonal stripes -->
+              <rect x="0" y="276" width="320" height="44" fill="#21180e" />
+              <circle cx="160" cy="152" r="98" fill="#1e160d" stroke="#f59e0b" stroke-width="10" stroke-dasharray="28 14" />
+              <circle cx="160" cy="152" r="66" fill="#120e09" stroke="#ff5a36" stroke-width="6" />
+              <!-- Retro lambda/source prism emblem -->
+              <path d="M160 88 L216 186 H104 Z" fill="#f59e0b" fill-opacity="0.16" stroke="#fbbf24" stroke-width="6" stroke-linejoin="round" />
+              <rect x="148" y="136" width="24" height="24" fill="#ff5a36" transform="rotate(45 160 148)" />
+              <rect x="24" y="24" width="12" height="12" fill="#f59e0b" />
+              <rect x="284" y="24" width="12" height="12" fill="#f59e0b" />
+            </svg>
+          </div>
+          <div class="flex-1 min-w-0 space-y-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-lg font-bold text-[#eceff4] tracking-tight">Powered by Source</h2>
+              <span class="tag tag-platform">PC GAME</span>
+              <span class="tag tag-untested">UNTESTED</span>
+            </div>
+            <p class="text-sm text-[#8b929e] leading-relaxed">
+              Desktop PC Unity project inspired by classic Source-engine movement and atmosphere. Archived on Google Drive; not yet opened or verified in Unity Editor.
+            </p>
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <a href="https://drive.google.com/drive/folders/15WNm33f8lQptGlZ-PchSG380nQz-NAPS?usp=sharing" target="_blank" rel="noopener noreferrer"
+                onclick="notifyDriveDownload('Powered by Source')"
+                class="btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold">
+                <span>Download Project</span>
+                <span aria-hidden="true">↓</span>
+              </a>
+              <a href="https://xevacore.itch.io/powered-by-source" target="_blank" rel="noopener noreferrer"
+                class="btn-secondary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium">
+                <span>itch.io</span>
+                <span class="text-[#8b929e]" aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== VR GAMES TAB ==================== -->
+    <section id="panel-vr" role="tabpanel" aria-labelledby="tab-vr" class="tab-panel hidden space-y-5">
+      <div class="flex items-center justify-between text-xs font-mono text-[#8b929e] px-1">
+        <span>INDEX / VR GAMES</span>
+        <span>2 ENTRIES</span>
+      </div>
+
+      <div class="space-y-3">
+        <!-- Kord VR -->
+        <article class="archive-row p-4 sm:p-5 flex flex-col sm:flex-row gap-4 sm:gap-5 items-start">
+          <div class="icon-box">
+            <svg width="136" height="136" viewBox="0 0 320 320" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Kord icon">
+              <defs>
+                <linearGradient id="kordSkyV" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#e9e7b2" />
+                  <stop offset="100%" stop-color="#cbd390" />
+                </linearGradient>
+                <linearGradient id="kordGrassV" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#5d832b" />
+                  <stop offset="100%" stop-color="#3c5819" />
+                </linearGradient>
+              </defs>
+              <rect width="320" height="158" fill="url(#kordSkyV)" />
+              <rect y="152" width="320" height="168" fill="url(#kordGrassV)" />
+              <path d="M0 156 L18 124 L36 156 L58 130 L82 156 L244 156 L266 128 L292 156 L320 134 L320 162 L0 162 Z" fill="#325016" />
+              <polygon points="104,268 152,268 138,320 92,320" fill="#180d05" />
+              <polygon points="94,0 226,0 278,66 312,158 294,252 214,310 112,306 34,218 18,128 54,48" fill="#120904" />
+              <polygon points="94,0 160,0 134,92 54,48" fill="#261308" fill-opacity="0.72" />
+              <polygon points="226,0 278,66 220,104 160,0" fill="#1c0d06" fill-opacity="0.65" />
+              <polygon points="56,64 118,52 134,92 114,124 62,116 52,88" fill="#b7bf69" stroke="#5b2112" stroke-width="4" />
+              <polygon points="98,106 124,102 126,120 96,122" fill="#9e3318" />
+              <circle cx="92" cy="90" r="24" fill="#060404" />
+              <polygon points="196,48 256,42 272,82 254,110 202,106 190,76" fill="#c2c772" stroke="#5b2112" stroke-width="4" />
+              <polygon points="234,82 264,74 268,98 232,104" fill="#a83619" />
+              <circle cx="230" cy="78" r="23" fill="#060404" />
+              <polygon points="78,214 128,184 206,184 264,216 260,264 212,294 122,292 80,260" fill="#1a0705" stroke="#8a2410" stroke-width="5" />
+              <rect x="96" y="196" width="22" height="28" fill="#a4b154" />
+              <rect x="122" y="192" width="26" height="38" fill="#b4be5e" />
+              <rect x="152" y="192" width="24" height="32" fill="#9aa84c" />
+              <rect x="180" y="194" width="24" height="34" fill="#b4be5e" />
+              <rect x="208" y="198" width="24" height="26" fill="#8b3b1b" />
+              <rect x="234" y="206" width="18" height="20" fill="#9e3318" />
+              <rect x="102" y="256" width="20" height="26" fill="#8c9c43" />
+              <rect x="126" y="260" width="24" height="26" fill="#aeb85a" />
+              <rect x="154" y="258" width="24" height="28" fill="#96a549" />
+              <rect x="182" y="256" width="26" height="26" fill="#a8b452" />
+              <rect x="212" y="250" width="24" height="24" fill="#7c471b" />
+            </svg>
+          </div>
+          <div class="flex-1 min-w-0 space-y-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-lg font-bold text-[#eceff4] tracking-tight">Kord</h2>
+              <span class="tag tag-platform">VR GAME</span>
+              <span class="tag tag-works">FULLY WORKS</span>
+              <span class="tag tag-warn">MAYBE HAS COMPILATION ERRORS</span>
+            </div>
+            <p class="text-sm text-[#8b929e] leading-relaxed">
+              Retro low-poly VR horror Unity project archive. Includes the full folder structure, scenes, and assets. Opens and runs, though depending on your Unity version you may hit minor script/package compilation errors.
+            </p>
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <a href="https://drive.google.com/drive/folders/1eLL7GWUGfP9XxODuixsBGZY3-4rvH0MN?usp=drive_link" target="_blank" rel="noopener noreferrer"
+                onclick="notifyDriveDownload('Kord')"
+                class="btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold">
+                <span>Download Project</span>
+                <span aria-hidden="true">↓</span>
+              </a>
+              <a href="https://pan-0.itch.io/kord" target="_blank" rel="noopener noreferrer"
+                class="btn-secondary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium">
+                <span>itch.io</span>
+                <span class="text-[#8b929e]" aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </div>
+        </article>
+
+        <!-- Animal Company VR -->
+        <article class="archive-row p-4 sm:p-5 flex flex-col sm:flex-row gap-4 sm:gap-5 items-start">
+          <div class="icon-box">
+            <svg width="136" height="136" viewBox="0 0 320 320" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Animal Company icon">
+              <rect width="320" height="320" fill="#121412" />
+              <rect x="34" y="42" width="252" height="236" rx="10" fill="#2c2117" stroke="#5a422e" stroke-width="8" />
+              <line x1="34" y1="108" x2="286" y2="108" stroke="#473322" stroke-width="6" />
+              <line x1="34" y1="212" x2="286" y2="212" stroke="#473322" stroke-width="6" />
+              <line x1="42" y1="50" x2="278" y2="270" stroke="#3c2b1c" stroke-width="6" />
+              <line x1="278" y1="50" x2="42" y2="270" stroke="#3c2b1c" stroke-width="6" />
+              <rect x="86" y="88" width="148" height="144" rx="18" fill="#121714" stroke="#4ade80" stroke-width="5" />
+              <circle cx="132" cy="144" r="20" fill="#eceff4" />
+              <circle cx="132" cy="144" r="9" fill="#0e0f11" />
+              <circle cx="188" cy="144" r="20" fill="#eceff4" />
+              <circle cx="188" cy="144" r="9" fill="#0e0f11" />
+              <rect x="122" y="184" width="76" height="18" rx="4" fill="#0e0f11" stroke="#4ade80" stroke-width="3" />
+              <line x1="141" y1="184" x2="141" y2="202" stroke="#4ade80" stroke-width="2" />
+              <line x1="160" y1="184" x2="160" y2="202" stroke="#4ade80" stroke-width="2" />
+              <line x1="179" y1="184" x2="179" y2="202" stroke="#4ade80" stroke-width="2" />
+              <circle cx="54" cy="62" r="5" fill="#7c5e42" />
+              <circle cx="266" cy="62" r="5" fill="#7c5e42" />
+              <circle cx="54" cy="258" r="5" fill="#7c5e42" />
+              <circle cx="266" cy="258" r="5" fill="#7c5e42" />
+            </svg>
+          </div>
+          <div class="flex-1 min-w-0 space-y-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-lg font-bold text-[#eceff4] tracking-tight">Animal Company</h2>
+              <span class="tag tag-platform">VR GAME</span>
+              <span class="tag tag-untested">UNTESTED</span>
+            </div>
+            <p class="text-sm text-[#8b929e] leading-relaxed">
+              Animal Company VR Unity project archive. Found and mirrored on Google Drive, not yet tested in the Unity Editor—expect to check XR packages and project version on import.
+            </p>
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <a href="https://drive.google.com/drive/folders/1dH6MZJnF9aP7pxVox-TUa0xZcCozwgNA" target="_blank" rel="noopener noreferrer"
+                onclick="notifyDriveDownload('Animal Company')"
+                class="btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold">
+                <span>Download Project</span>
+                <span aria-hidden="true">↓</span>
+              </a>
+              <a href="https://www.meta.com/experiences/animal-company/7190422614401072/" target="_blank" rel="noopener noreferrer"
+                class="btn-secondary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium">
+                <span>Meta Store</span>
+                <span class="text-[#8b929e]" aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- Tight 3-Step Unity Hub Setup Box (VR) -->
+      <div class="bg-[#15171a] border border-[#262a30] rounded-[6px] p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-mono text-xs font-semibold uppercase tracking-wider text-[#eceff4]">
+            Unity Hub Setup (VR)
+          </h3>
+          <span class="font-mono text-[11px] text-[#8b929e]">3 steps</span>
+        </div>
+        <ol class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-[#8b929e]">
+          <li class="bg-[#0e0f11] border border-[#262a30] rounded p-3 space-y-1">
+            <span class="font-mono text-[#ff5a36] font-semibold block">01. Download &amp; Extract</span>
+            <p class="leading-relaxed">Download the Drive folder, extract to a short path on disk (avoid OneDrive).</p>
+          </li>
+          <li class="bg-[#0e0f11] border border-[#262a30] rounded p-3 space-y-1">
+            <span class="font-mono text-[#ff5a36] font-semibold block">02. Add Project from Disk</span>
+            <p class="leading-relaxed">In Unity Hub click <strong class="text-[#eceff4]">Add &rarr; Add project from disk</strong> and pick the root folder containing <code class="text-[#eceff4]">Assets</code>.</p>
+          </li>
+          <li class="bg-[#0e0f11] border border-[#262a30] rounded p-3 space-y-1">
+            <span class="font-mono text-[#ff5a36] font-semibold block">03. Check XR Modules</span>
+            <p class="leading-relaxed">Install matching Unity Editor + Android/Quest build support and verify OpenXR before building.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ==================== PC GAMES TAB ==================== -->
+    <section id="panel-pc" role="tabpanel" aria-labelledby="tab-pc" class="tab-panel hidden space-y-5">
+      <div class="flex items-center justify-between text-xs font-mono text-[#8b929e] px-1">
+        <span>INDEX / PC GAMES</span>
+        <span>1 ENTRY</span>
+      </div>
+
+      <!-- Powered by Source PC -->
+      <article class="archive-row p-4 sm:p-5 flex flex-col sm:flex-row gap-4 sm:gap-5 items-start">
+        <div class="icon-box">
+          <svg width="136" height="136" viewBox="0 0 320 320" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Powered by Source icon">
+            <rect width="320" height="320" fill="#17120c" />
+            <rect x="0" y="276" width="320" height="44" fill="#21180e" />
+            <circle cx="160" cy="152" r="98" fill="#1e160d" stroke="#f59e0b" stroke-width="10" stroke-dasharray="28 14" />
+            <circle cx="160" cy="152" r="66" fill="#120e09" stroke="#ff5a36" stroke-width="6" />
+            <path d="M160 88 L216 186 H104 Z" fill="#f59e0b" fill-opacity="0.16" stroke="#fbbf24" stroke-width="6" stroke-linejoin="round" />
+            <rect x="148" y="136" width="24" height="24" fill="#ff5a36" transform="rotate(45 160 148)" />
+            <rect x="24" y="24" width="12" height="12" fill="#f59e0b" />
+            <rect x="284" y="24" width="12" height="12" fill="#f59e0b" />
+          </svg>
+        </div>
+        <div class="flex-1 min-w-0 space-y-2.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-lg font-bold text-[#eceff4] tracking-tight">Powered by Source</h2>
+            <span class="tag tag-platform">PC GAME</span>
+            <span class="tag tag-untested">UNTESTED</span>
+          </div>
+          <p class="text-sm text-[#8b929e] leading-relaxed">
+            Desktop PC Unity project inspired by classic Source-engine movement and atmosphere. Archived on Google Drive; not yet opened or verified in Unity Editor.
+          </p>
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <a href="https://drive.google.com/drive/folders/15WNm33f8lQptGlZ-PchSG380nQz-NAPS?usp=sharing" target="_blank" rel="noopener noreferrer"
+              onclick="notifyDriveDownload('Powered by Source')"
+              class="btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold">
+              <span>Download Project</span>
+              <span aria-hidden="true">↓</span>
+            </a>
+            <a href="https://xevacore.itch.io/powered-by-source" target="_blank" rel="noopener noreferrer"
+              class="btn-secondary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium">
+              <span>itch.io</span>
+              <span class="text-[#8b929e]" aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Tight 3-Step Unity Hub Setup Box (PC) -->
+      <div class="bg-[#15171a] border border-[#262a30] rounded-[6px] p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-mono text-xs font-semibold uppercase tracking-wider text-[#eceff4]">
+            Unity Hub Setup (PC)
+          </h3>
+          <span class="font-mono text-[11px] text-[#8b929e]">3 steps</span>
+        </div>
+        <ol class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-[#8b929e]">
+          <li class="bg-[#0e0f11] border border-[#262a30] rounded p-3 space-y-1">
+            <span class="font-mono text-[#ff5a36] font-semibold block">01. Download &amp; Extract</span>
+            <p class="leading-relaxed">Download the Drive archive and unpack it into a local SSD folder.</p>
+          </li>
+          <li class="bg-[#0e0f11] border border-[#262a30] rounded p-3 space-y-1">
+            <span class="font-mono text-[#ff5a36] font-semibold block">02. Add Project from Disk</span>
+            <p class="leading-relaxed">In Unity Hub click <strong class="text-[#eceff4]">Add &rarr; Add project from disk</strong> and choose the folder with <code class="text-[#eceff4]">ProjectSettings</code>.</p>
+          </li>
+          <li class="bg-[#0e0f11] border border-[#262a30] rounded p-3 space-y-1">
+            <span class="font-mono text-[#ff5a36] font-semibold block">03. Open Scene &amp; Play</span>
+            <p class="leading-relaxed">Load the main scene inside <code class="text-[#eceff4]">Assets</code> and press Play to test in the Editor.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-[#262a30] bg-[#0e0f11]">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-mono text-[#8b929e]">
+      <span>Unity Vault &mdash; personal project index</span>
+      <a href="https://www.youtube.com/@5BITDAGOD" target="_blank" rel="noopener noreferrer"
+        class="inline-flex items-center gap-1.5 text-[#eceff4] hover:text-[#ff5a36] transition">
+        <span>YouTube (@5BITDAGOD)</span>
+        <span aria-hidden="true">↗</span>
+      </a>
+    </div>
+  </footer>
+
+  <!-- Corner Toast Notification -->
+  <div id="toast" role="status" aria-live="polite"
+    class="fixed bottom-4 right-4 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 max-w-xs rounded bg-[#15171a] border border-[#30353d] border-l-2 border-l-[#ff5a36] px-3.5 py-2.5 text-xs font-mono text-[#eceff4] shadow-xl">
+  </div>
+
+  <script>
+    /**
+     * Switches between Home, VR Games, and PC Games tabs cleanly.
+     */
+    function switchTab(tabName) {
+      const tabs = ['home', 'vr', 'pc'];
+      tabs.forEach((name) => {
+        const btn = document.getElementById('tab-' + name);
+        const panel = document.getElementById('panel-' + name);
+        const active = name === tabName;
+        if (btn) btn.setAttribute('aria-selected', String(active));
+        if (panel) panel.classList.toggle('hidden', !active);
+      });
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+
+    let toastTimer = null;
+
+    /**
+     * Shows a subtle corner toast when a user opens a Google Drive project folder.
+     */
+    function notifyDriveDownload(projectName) {
+      const toast = document.getElementById('toast');
+      if (!toast) return;
+      toast.textContent = 'Opening Drive folder: ' + projectName;
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-2');
+      }, 2800);
+    }
+  </script>
+</body>
+</html>
